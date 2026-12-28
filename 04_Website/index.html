@@ -1,0 +1,416 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>AGRI SMART — Smart Irrigation Dashboard (SIMULATION)</title>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <!-- Mandatory Data Integrity Banner -->
+  <div class="sim-banner" role="alert">
+    <span class="sim-badge">SIMULATION</span>
+    <span>
+      <strong>SIMULATION DATA — NOT FROM SENSORS.</strong>
+      Local browser preview only. Real ESP32 hardware integration is scheduled for Stage 6.
+    </span>
+  </div>
+
+  <!-- Top Header -->
+  <header class="app-header">
+    <div class="header-inner">
+      <div class="brand">
+        <div class="brand-mark" aria-hidden="true">AS</div>
+        <div>
+          <h1>AGRI SMART</h1>
+          <p class="tagline">Smart Irrigation. Better Agriculture. Efficient Water Usage.</p>
+        </div>
+      </div>
+
+      <div class="header-status">
+        <span class="pill pill-mode" id="headerModePill">MODE: AUTO</span>
+        <span class="pill pill-state" id="headerStatePill">IDLE / READY</span>
+        <span class="pill pill-source" id="headerSourcePill">SIMULATION ONLY</span>
+      </div>
+    </div>
+  </header>
+
+  <main class="container">
+    <!-- Active Safety / System Alert Banner -->
+    <section id="alertBanner" class="alert-banner alert-normal" role="status" aria-live="polite">
+      <div class="alert-content">
+        <strong id="alertTitle">System Ready</strong>
+        <span id="alertDetail">Operating normally inside local simulation mode. All safety interlocks armed.</span>
+      </div>
+      <div id="alertActions" class="alert-actions"></div>
+    </section>
+
+    <!-- Row 1: Telemetry KPIs -->
+    <section class="grid-kpi" aria-label="Live simulated telemetry">
+      <article class="card kpi-card">
+        <div class="card-head">
+          <h2>Soil Moisture</h2>
+          <span class="gpio-tag">GPIO34 · ADC1</span>
+        </div>
+        <div class="kpi-value-row">
+          <span class="kpi-value" id="soilPct">--%</span>
+          <span class="kpi-sub" id="soilStatusTag">Normal</span>
+        </div>
+        <div class="moisture-bar-wrap" aria-label="Soil moisture progress">
+          <div class="moisture-bar-band" id="hysteresisBand" title="Hysteresis band"></div>
+          <div class="moisture-bar-fill" id="soilBarFill"></div>
+        </div>
+        <div class="kpi-meta">
+          <span>Start &lt; <strong id="lblThreshStart">30</strong>%</span>
+          <span>Stop ≥ <strong id="lblThreshStop">45</strong>%</span>
+          <span>Raw: <strong id="soilRaw">--</strong></span>
+        </div>
+      </article>
+
+      <article class="card kpi-card">
+        <div class="card-head">
+          <h2>Temperature</h2>
+          <span class="gpio-tag">DHT22 · GPIO4</span>
+        </div>
+        <div class="kpi-value-row">
+          <span class="kpi-value" id="tempVal">-- °C</span>
+          <span class="kpi-sub" id="dhtStatusTag">Valid</span>
+        </div>
+        <p class="kpi-note">Ambient crop-zone reading (simulated 2.5 s cadence).</p>
+        <div class="kpi-meta">
+          <span>Min: <strong id="tempMin">--</strong> °C</span>
+          <span>Max: <strong id="tempMax">--</strong> °C</span>
+        </div>
+      </article>
+
+      <article class="card kpi-card">
+        <div class="card-head">
+          <h2>Relative Humidity</h2>
+          <span class="gpio-tag">DHT22 · GPIO4</span>
+        </div>
+        <div class="kpi-value-row">
+          <span class="kpi-value" id="humVal">--%</span>
+          <span class="kpi-sub" id="humStatusTag">Valid</span>
+        </div>
+        <p class="kpi-note">Shaded canopy-height air humidity.</p>
+        <div class="kpi-meta">
+          <span>Min: <strong id="humMin">--</strong>%</span>
+          <span>Max: <strong id="humMax">--</strong>%</span>
+        </div>
+      </article>
+
+      <article class="card kpi-card">
+        <div class="card-head">
+          <h2>Pump &amp; Relay</h2>
+          <span class="gpio-tag">GPIO26 · COM→NO</span>
+        </div>
+        <div class="kpi-value-row">
+          <span class="kpi-value" id="pumpStateVal">OFF</span>
+          <span class="kpi-sub" id="pumpRuntimeTag">0 s / 60 s</span>
+        </div>
+        <p class="kpi-note" id="pumpNote">12V DC mini pump via isolated relay NO contacts.</p>
+        <div class="kpi-meta">
+          <span>Cycles: <strong id="cycleCount">0</strong></span>
+          <span>NC1 Power: <strong id="nc1PowerText">AVAILABLE</strong></span>
+        </div>
+      </article>
+    </section>
+
+    <!-- Row 2: Control Panel + Indicators (LCD + 3 LEDs) -->
+    <section class="grid-two">
+      <!-- Control & Safety Simulation Panel -->
+      <article class="card">
+        <div class="card-head">
+          <h2>Irrigation &amp; Safety Control</h2>
+          <span class="badge-outline">Priority Interlocks Active</span>
+        </div>
+
+        <div class="control-block">
+          <div class="control-label">Operating Mode</div>
+          <div class="segmented" role="group" aria-label="Operating mode">
+            <button id="btnModeAuto" class="seg-btn active" type="button">AUTO (Hysteresis)</button>
+            <button id="btnModeManual" class="seg-btn" type="button">MANUAL Override</button>
+          </div>
+        </div>
+
+        <div class="control-block">
+          <div class="control-label">Manual Pump Control <span class="muted">(obeys E-STOP &amp; max runtime)</span></div>
+          <div class="btn-row">
+            <button id="btnPumpStart" class="btn btn-primary" type="button">Start Pump</button>
+            <button id="btnPumpStop" class="btn btn-secondary" type="button">Stop Pump</button>
+            <button id="btnResetTimeout" class="btn btn-outline" type="button" hidden>Clear Timeout</button>
+          </div>
+        </div>
+
+        <div class="control-block estop-box">
+          <div class="estop-head">
+            <div>
+              <strong>Two-Pole NC Push-Button (2NC)</strong>
+              <div class="muted small">NC1 cuts 12V pump path · NC2 senses GPIO25 (10 kΩ pull-up to 3.3 V)</div>
+            </div>
+            <span class="pill-mini" id="gpio25Pill">GPIO25: LOW (OK)</span>
+          </div>
+          <div class="btn-row">
+            <button id="btnEstopToggle" class="btn btn-danger" type="button">Press 2NC Push-Button (STOP)</button>
+            <button id="btnRearm" class="btn btn-warning" type="button" disabled>Deliberate Rearm / Reset</button>
+          </div>
+          <div class="sim-faults">
+            <span class="small muted">Test Safety Scenarios:</span>
+            <button id="btnToggleWireBreak" class="chip-btn" type="button">Break NC2 Wire</button>
+            <button id="btnToggleSoilFault" class="chip-btn" type="button">Soil Sensor Fault</button>
+            <button id="btnToggleDhtFault" class="chip-btn" type="button">DHT22 Fault</button>
+          </div>
+        </div>
+
+        <div class="control-block sim-sliders">
+          <div class="slider-row">
+            <label for="simMoistureSlider">Adjust Simulated Soil Moisture: <strong id="simSliderVal">38%</strong></label>
+            <input id="simMoistureSlider" type="range" min="0" max="100" step="1" value="38" />
+          </div>
+          <div class="btn-row small-gap">
+            <button id="btnSimPause" class="chip-btn" type="button">Pause Sim Tick</button>
+            <button id="btnSimDryFast" class="chip-btn" type="button">Simulate Dry (&lt;25%)</button>
+            <button id="btnSimResetAll" class="chip-btn" type="button">Reset Simulation</button>
+          </div>
+        </div>
+      </article>
+
+      <!-- Local Hardware Mirror: 16x2 I2C LCD + 3 Status LEDs -->
+      <article class="card">
+        <div class="card-head">
+          <h2>Local Hardware Mirror</h2>
+          <span class="gpio-tag">LCD + 3 Status LEDs</span>
+        </div>
+
+        <!-- 16x2 I2C LCD -->
+        <div class="sub-label">16×2 I2C LCD Display <span class="muted">(GPIO21 SDA / GPIO22 SCL · Addr: TBD)</span></div>
+        <div class="lcd-bezel" aria-label="Simulated 16x2 I2C LCD display">
+          <div class="lcd-screen">
+            <div class="lcd-line" id="lcdLine1">AGRI SMART  SIM </div>
+            <div class="lcd-line" id="lcdLine2">M:38%  READY    </div>
+          </div>
+        </div>
+
+        <!-- 3 Status LEDs -->
+        <div class="sub-label" style="margin-top: 1.15rem;">
+          Status LEDs <span class="muted">(Proposed GPIOs · 220–330 Ω each)</span>
+        </div>
+        <div class="led-rack">
+          <div class="led-item">
+            <div class="led-bulb led-red" id="ledRed" aria-label="Red LED"></div>
+            <strong>Red</strong>
+            <span class="small muted">GPIO18*</span>
+            <span class="led-state" id="ledRedText">OFF</span>
+          </div>
+          <div class="led-item">
+            <div class="led-bulb led-green" id="ledGreen" aria-label="Green LED"></div>
+            <strong>Green</strong>
+            <span class="small muted">GPIO19*</span>
+            <span class="led-state" id="ledGreenText">ON</span>
+          </div>
+          <div class="led-item">
+            <div class="led-bulb led-yellow" id="ledYellow" aria-label="Yellow LED"></div>
+            <strong>Yellow</strong>
+            <span class="small muted">GPIO23*</span>
+            <span class="led-state" id="ledYellowText">OFF</span>
+          </div>
+        </div>
+
+        <table class="priority-table">
+          <thead>
+            <tr>
+              <th>Priority</th>
+              <th>State</th>
+              <th>LED Pattern</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr><td>1</td><td>E-STOP Latched</td><td>Red fast blink (4 Hz) · Green/Yellow OFF</td></tr>
+            <tr><td>2</td><td>Sensor Fault</td><td>Yellow fast blink (2 Hz) · Red/Green OFF</td></tr>
+            <tr><td>3</td><td>Runtime Timeout</td><td>Red slow blink (1 Hz) + Yellow ON · Green OFF</td></tr>
+            <tr><td>4</td><td>Pump ON (Irrigating)</td><td>Red ON · Yellow ON if &lt; start% · Green OFF</td></tr>
+            <tr><td>5</td><td>Low Moisture (Idle)</td><td>Yellow ON · Green/Red OFF</td></tr>
+            <tr><td>6</td><td>System Ready / Normal</td><td>Green ON · Red/Yellow OFF</td></tr>
+          </tbody>
+        </table>
+      </article>
+    </section>
+
+    <!-- Row 3: Offline Canvas Charts -->
+    <section class="grid-two">
+      <article class="card">
+        <div class="card-head">
+          <h2>Soil Moisture History (%)</h2>
+          <span class="badge-outline">Hysteresis Band Shaded</span>
+        </div>
+        <div class="chart-wrap">
+          <canvas id="moistureChart" width="600" height="230" aria-label="Soil moisture history chart"></canvas>
+        </div>
+        <div class="chart-legend">
+          <span><i class="dot dot-blue"></i> Soil Moisture %</span>
+          <span><i class="dot dot-band"></i> Target Band (<span id="legendStart">30</span>%–<span id="legendStop">45</span>%)</span>
+        </div>
+      </article>
+
+      <article class="card">
+        <div class="card-head">
+          <h2>Temperature &amp; Humidity History</h2>
+          <span class="badge-outline">DHT22 · Simulated</span>
+        </div>
+        <div class="chart-wrap">
+          <canvas id="envChart" width="600" height="230" aria-label="Temperature and humidity history chart"></canvas>
+        </div>
+        <div class="chart-legend">
+          <span><i class="dot dot-red"></i> Temperature (°C)</span>
+          <span><i class="dot dot-green"></i> Relative Humidity (%)</span>
+        </div>
+      </article>
+    </section>
+
+    <!-- Row 4: Manual Graduated Jug Water Logging & Efficiency Calculator -->
+    <section class="grid-two">
+      <article class="card">
+        <div class="card-head">
+          <h2>Manual Water Consumption Log</h2>
+          <span class="badge-outline">Graduated Measuring Jug</span>
+        </div>
+        <p class="muted small" style="margin-top:0;">
+          No flow sensor or tank-level sensor is used in AGRI SMART. Measure water supplied manually
+          with a graduated measuring jug and log entries below.
+        </p>
+
+        <form id="waterForm" class="water-form">
+          <div class="form-row">
+            <label>
+              <span>Regime</span>
+              <select id="waterRegime" required>
+                <option value="SMART">AGRI SMART (Sensor-Guided)</option>
+                <option value="BASELINE">Baseline (Manual / Fixed)</option>
+              </select>
+            </label>
+            <label>
+              <span>Volume (mL)</span>
+              <input id="waterVolume" type="number" min="1" step="1" placeholder="e.g. 250" required />
+            </label>
+          </div>
+          <label>
+            <span>Notes (optional)</span>
+            <input id="waterNotes" type="text" maxlength="80" placeholder="e.g. Pot A morning cycle, eye-level jug read" />
+          </label>
+          <div class="btn-row">
+            <button class="btn btn-primary" type="submit">Add Measurement</button>
+            <button id="btnExportCsv" class="btn btn-outline" type="button">Export CSV</button>
+            <button id="btnClearLogs" class="btn btn-outline" type="button">Clear Entries</button>
+          </div>
+        </form>
+
+        <div class="table-scroll">
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th>Time</th>
+                <th>Regime</th>
+                <th>Volume</th>
+                <th>Notes</th>
+                <th></th>
+              </tr>
+            </thead>
+            <tbody id="waterTableBody">
+              <tr><td colspan="5" class="muted center">No manual measurements recorded yet.</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </article>
+
+      <article class="card">
+        <div class="card-head">
+          <h2>Water-Saving Efficiency</h2>
+          <span class="badge-outline">Local Preview Calc</span>
+        </div>
+
+        <div class="eff-grid">
+          <div class="eff-tile">
+            <span class="small muted">Baseline Total</span>
+            <strong id="effBaseline">0 mL</strong>
+            <span class="small muted" id="effBaselineL">0.00 L</span>
+          </div>
+          <div class="eff-tile">
+            <span class="small muted">AGRI SMART Total</span>
+            <strong id="effSmart">0 mL</strong>
+            <span class="small muted" id="effSmartL">0.00 L</span>
+          </div>
+          <div class="eff-tile eff-highlight">
+            <span class="small">Water Savings</span>
+            <strong id="effSavings">N/A</strong>
+            <span class="small" id="effSavingsNote">Add baseline entries</span>
+          </div>
+        </div>
+
+        <div class="formula-box">
+          <code>Water Savings (%) = ((V_baseline − V_smart) / V_baseline) × 100</code>
+          <p class="small muted" style="margin:0.4rem 0 0;">
+            Shows <code>N/A</code> when baseline volume is 0. If smart volume exceeds baseline, the negative
+            percentage is shown accurately without clamping.
+          </p>
+        </div>
+
+        <div class="config-section">
+          <div class="card-head" style="margin-top: 1rem;">
+            <h2>Initial Threshold Configuration</h2>
+            <span class="badge-outline">Calibrate on Real Soil in Stage 8</span>
+          </div>
+          <form id="configForm" class="config-form">
+            <label>
+              <span>Start Pump Below (%)</span>
+              <input id="cfgStart" type="number" min="5" max="90" value="30" required />
+            </label>
+            <label>
+              <span>Stop Pump At / Above (%)</span>
+              <input id="cfgStop" type="number" min="10" max="95" value="45" required />
+            </label>
+            <label>
+              <span>Max Runtime (s)</span>
+              <input id="cfgMaxRun" type="number" min="5" max="300" value="60" required />
+            </label>
+            <button class="btn btn-primary" type="submit">Apply Settings</button>
+          </form>
+          <p class="small muted" id="cfgMsg" style="margin:0.4rem 0 0;">Initial defaults: start &lt; 30%, stop ≥ 45%, max runtime 60 s (persisted locally).</p>
+        </div>
+      </article>
+    </section>
+
+    <!-- Row 5: Event & Alert Log -->
+    <section class="card">
+      <div class="card-head">
+        <h2>System Event &amp; Alert Log</h2>
+        <button id="btnClearEvents" class="chip-btn" type="button">Clear Log</button>
+      </div>
+      <div class="table-scroll short-scroll">
+        <table class="data-table">
+          <thead>
+            <tr>
+              <th>Time</th>
+              <th>Type</th>
+              <th>Message</th>
+            </tr>
+          </thead>
+          <tbody id="eventTableBody"></tbody>
+        </table>
+      </div>
+    </section>
+  </main>
+
+  <footer class="app-footer">
+    <p>
+      <strong>AGRI SMART</strong> · Local Simulation Dashboard Preview (Stage 5 Early Preview) ·
+      No external CDN dependencies (ESP32 LittleFS ready) ·
+      <em>*LED GPIOs (18/19/23) are proposed pending physical verification.</em>
+    </p>
+    <p class="muted small">
+      Strictly excludes tank-level monitoring, ultrasonic sensors, drainage monitoring, flow / YF-S201 sensors, and rain sensors.
+    </p>
+  </footer>
+
+  <script src="app.js"></script>
+</body>
+</html>
