@@ -3,7 +3,7 @@
 **Project Title:** IoT-Based Smart Irrigation, Crop Monitoring and Water Efficiency Management System  
 **Tagline:** *Smart Irrigation. Better Agriculture. Efficient Water Usage.*  
 **Project Type:** Community Engineering Project (Built from Scratch)  
-**Current Phase:** Stage 3 — Individual Component Testing (`IN PROGRESS` — Test Sketches Ready, Physical Tests `NOT TESTED`)
+**Current Phase:** Stage 6 — ESP32 and website API integration (live status verified over Wi-Fi; physical sensor/actuator wiring and tests remain pending)
 
 ---
 
@@ -111,9 +111,9 @@ AGRI_SMART/
 | **Stage 2 / 2A** | Hardware design, wiring diagrams, revision & component verification | `02_Hardware_Design/` | Design Revision Complete (Components confirmed available; electrical specs pending Stage 3 measurement) |
 | **Stage 3** | Individual sensor, indicator and actuator testing | `03_ESP32_Firmware/Component_Tests/`, `06_Testing_and_Calibration/Stage_3_Individual_Component_Tests/` | **IN PROGRESS** *(Sketches & docs ready — physical tests `NOT TESTED`)* |
 | **Stage 4** | Complete ESP32 firmware | `03_ESP32_Firmware/` | Pending |
-| **Stage 5** | Website dashboard development | `04_Website/` | Pending |
-| **Stage 6** | ESP32 and website API integration | `05_API_Integration/` | Pending |
-| **Stage 7** | Hardware and software integration testing | `06_Testing_and_Calibration/` | Pending |
+| **Stage 5** | Website dashboard development | `04_Website/` | **Implemented and browser-verified** — live dashboard UI, alerts and browser water log |
+| **Stage 6** | ESP32 and website API integration | `05_API_Integration/` | **Implemented; Wi-Fi status verified** — `GET /api/status` returned HTTP 200 with all seven fields from `http://10.155.122.243`; CORS `*`. Pump commands were not activated during verification. |
+| **Stage 7** | Hardware and software integration testing | `06_Testing_and_Calibration/` | **Pending** — physical sensor/actuator wiring and end-to-end hardware tests remain to be completed |
 | **Stage 8** | Calibration and real-world irrigation experiments | `06_Testing_and_Calibration/`, `07_Experimental_Results/` | Pending |
 | **Stage 9** | Water efficiency analysis | `07_Experimental_Results/` | Pending |
 | **Stage 10** | Final documentation, presentation and demonstration preparation | `08_Final_Report/` | Pending |
@@ -131,6 +131,7 @@ Detailed stage gates, deliverables, and exit criteria are maintained in [`01_Pro
 - [Hardware Design & Wiring Documentation (Stage 2 / 2A)](02_Hardware_Design/README.md)
 - [Stage 3 Component Test Sketches](03_ESP32_Firmware/Component_Tests/README.md)
 - [Stage 3 Testing Plan, Procedures & Results Record](06_Testing_and_Calibration/Stage_3_Individual_Component_Tests/README.md)
+- [Live ESP32 REST/JSON API Contract](05_API_Integration/API_Contract.md)
 
 ---
 

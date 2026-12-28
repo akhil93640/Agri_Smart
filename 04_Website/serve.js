@@ -50,9 +50,9 @@ const server = http.createServer((req, res) => {
 
 server.listen(PORT, HOST, () => {
   console.log("=====================================================");
-  console.log("AGRI SMART - Local SIMULATION Dashboard Preview");
+  console.log("AGRI SMART - Live ESP32 Dashboard");
   console.log(`URL: http://${HOST}:${PORT}`);
-  console.log("MODE: SIMULATION DATA ONLY (NOT FROM REAL SENSORS)");
+  console.log("MODE: Live REST API polling");
   console.log("Press Ctrl+C to stop.");
   console.log("=====================================================");
 });

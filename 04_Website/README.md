@@ -1,13 +1,10 @@
 # 04_Website
 
-**Status:** Early **Stage 5 Local `SIMULATION` Preview** Ready *(NOT Connected to Real ESP32 Hardware — API Integration Scheduled for Stage 6)*  
-**Last Updated:** 2026-12-28
+**Status:** Live ESP32 REST API dashboard
 
-> **Data Integrity Notice:** This local dashboard runs purely in **SIMULATION MODE** with an unmistakable banner (`SIMULATION DATA — NOT FROM SENSORS`). Real ESP32 sensor readings will replace the simulation loop during **Stage 6: ESP32 and Website API Integration**.
+The dashboard reads real ESP32 values; it does not generate simulated sensor data. The browser water log remains local to the browser.
 
----
-
-## Run Locally on Your PC
+## Run Locally
 
 From inside `04_Website/` (requires Node.js):
 
@@ -15,25 +12,30 @@ From inside `04_Website/` (requires Node.js):
 node serve.js
 ```
 
-Then open **http://127.0.0.1:8080** in your browser. Press `Ctrl+C` in the terminal to stop the server.
+Open **http://127.0.0.1:8080**. Press `Ctrl+C` in the terminal to stop the server. The browser must be able to reach the ESP32 on the same network, and the ESP32 API must allow CORS requests from the dashboard origin.
 
----
+## ESP32 API
 
-## Files in This Folder
+The API host is configured at the top of `app.js` in `ESP32_BASE_URL` (default: `http://10.155.122.243`).
+
+| Method | Path | Purpose |
+|---|---|---|
+| GET | `/api/status` | Read moisture, temperature, humidity, pump, auto mode, emergency stop, and sensor fault |
+| GET | `/api/pump/on` | Request manual pump ON; displays ESP32 error responses such as HTTP 403 |
+| GET | `/api/pump/off` | Request pump OFF and select manual mode |
+| GET | `/api/mode/auto` | Enable automatic irrigation |
+
+Status is polled every two seconds. A failed or timed-out request displays **Disconnected** and clears live readings instead of showing stale or simulated values. Temperature and humidity render as `--` when the ESP32 returns `null`. Emergency-stop and sensor-fault states are shown in the alert banner.
+
+The dashboard cannot replace the physical emergency stop. The browser's LED and LCD panels are visual status previews only; they do not represent physical GPIO outputs.
+
+## Files
 
 | File | ESP32 LittleFS? | Purpose |
 |---|---|---|
-| [index.html](index.html) | Yes | Responsive, zero-CDN dashboard UI matching Stage 2A hardware |
-| [styles.css](styles.css) | Yes | Clean light agritech stylesheet (mobile & desktop friendly) |
-| [app.js](app.js) | Yes | Isolated simulation engine, safety state machine, 3-LED priority (`4/2/1 Hz`), 16×2 LCD mirror, inline `<canvas>` charts, config & manual graduated-jug water log + CSV export |
-| [serve.js](serve.js) | **No (PC only)** | Zero-dependency local HTTP preview server binding to `127.0.0.1:8080` |
+| [index.html](index.html) | Yes | Dashboard UI |
+| [styles.css](styles.css) | Yes | Responsive dashboard styles |
+| [app.js](app.js) | Yes | Live REST API polling and controls, charts, and browser-based water log with CSV export |
+| [serve.js](serve.js) | **No (PC only)** | Zero-dependency local HTTP server bound to `127.0.0.1:8080` |
 
-## What You Can Test in This Preview
-- `AUTO` hysteresis (`< 30%` start, `>= 45%` stop, hold `30%–45%`) & `MANUAL` override
-- Two-pole NC (`2NC`) push-button press/release, **latching behavior**, refused rearm while pressed, and **broken `NC2` wire** fault
-- Soil (`GPIO34`) & DHT22 (`GPIO4`) sensor fault lockouts
-- Maximum pump runtime timeout protection
-- Priority-based virtual **Red (`GPIO18*`), Green (`GPIO19*`), Yellow (`GPIO23*`)** LEDs & **16×2 LCD** mirror
-- Manual graduated measuring jug water log (`BASELINE` vs. `SMART`), water-saving efficiency calculator (`((V_baseline - V_smart) / V_baseline) × 100`), and CSV export
-
-*(Strictly excludes tank-level, ultrasonic, drainage, flow/YF-S201, and rain sensors.)*
+The water log is stored in browser local storage and supports `BASELINE` vs. `SMART` totals and efficiency calculations. This dashboard does not use flow, tank-level, ultrasonic, drainage, or rain sensors.
