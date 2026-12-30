@@ -6,6 +6,10 @@
   "use strict";
 
   const ESP32_BASE_URL = "http://10.155.122.243";
+  const API_BASE_URL = (
+    window.location.hostname === "127.0.0.1" ||
+    window.location.hostname === "localhost"
+  ) ? ESP32_BASE_URL : window.location.origin;
   const API_PATHS = {
     status: "/api/status",
     pumpOn: "/api/pump/on",
@@ -81,7 +85,7 @@
     const controller = new AbortController();
     const timeoutId = window.setTimeout(() => controller.abort(), REQUEST_TIMEOUT_MS);
     try {
-      const response = await fetch(`${ESP32_BASE_URL}${path}`, {
+      const response = await fetch(`${API_BASE_URL}${path}`, {
         method: "GET",
         cache: "no-store",
         signal: controller.signal
@@ -278,7 +282,7 @@
     connectionStatus.textContent = state.connected ? "Connected" : "Disconnected";
     connectionStatus.className = `pill pill-source ${state.connected ? "is-connected" : "is-disconnected"}`;
     connectionBanner.textContent = state.connected
-      ? `Connected to ESP32 at ${ESP32_BASE_URL}`
+      ? `Connected to ESP32 at ${API_BASE_URL}`
       : "ESP32 Disconnected — live readings unavailable.";
     connectionBanner.className = `connection-banner ${state.connected ? "is-connected" : "is-disconnected"}`;
 
@@ -551,6 +555,6 @@
   renderWaterLogs();
   renderEvents();
   render();
-  logEvent("CONNECTION", `Connecting to ESP32 at ${ESP32_BASE_URL}.`);
+  logEvent("CONNECTION", `Connecting to ESP32 at ${API_BASE_URL}.`);
   pollStatus();
 })();
