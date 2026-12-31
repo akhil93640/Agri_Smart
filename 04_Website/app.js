@@ -6,13 +6,12 @@
   "use strict";
 
   const ESP32_BASE_URL = "http://10.155.122.243";
-  const PUBLIC_API_BASE_URL = "https://hugh-gold-index-rehab.trycloudflare.com";
   const API_BASE_URL = (
     window.location.hostname === "127.0.0.1" ||
     window.location.hostname === "localhost"
   ) ? ESP32_BASE_URL :
     window.location.hostname.endsWith("github.io")
-      ? PUBLIC_API_BASE_URL
+      ? ESP32_BASE_URL
       : window.location.origin;
   const API_PATHS = {
     status: "/api/status",
